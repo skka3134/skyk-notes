@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ipa下载站 的下载按钮不是一个链接：点下去之后发生了什么</title>
+<meta name="description" content="iOS 资源站的下载按钮其实不是链接：点一下会先开广告窗，再向后端要一个动态直链。这里讲清从点击到落盘的每一步、慢的真实原因，以及装之前必须核对的两个数字。">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#d7dbe0;
+     font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:48px 22px 90px}
+a{color:#7dd3fc;text-decoration:none}
+a:hover{text-decoration:underline}
+header.site{border-bottom:1px solid #21262d;padding-bottom:22px;margin-bottom:38px}
+header.site h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+header.site p{margin:0;color:#8b949e;font-size:14px}
+article h1{font-size:30px;line-height:1.25;letter-spacing:-.02em;margin:0 0 8px}
+article time{color:#8b949e;font-size:13px}
+article h2{font-size:21px;margin:34px 0 10px;letter-spacing:-.01em}
+article h3{font-size:17px;margin:26px 0 8px}
+article p{margin:14px 0}
+article ul,article ol{margin:14px 0;padding-left:22px}
+article li{margin:6px 0}
+article code{background:#1c2128;padding:2px 6px;border-radius:4px;font-size:14px;
+             font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+article pre{background:#161b22;border:1px solid #21262d;border-radius:8px;
+            padding:14px 16px;overflow-x:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+article blockquote{border-left:3px solid #30363d;margin:16px 0;padding:2px 0 2px 16px;color:#9ba3ad}
+ul.posts{list-style:none;padding:0;margin:0}
+ul.posts li{border-bottom:1px solid #21262d;padding:20px 0}
+ul.posts li:last-child{border-bottom:0}
+ul.posts h2{margin:0 0 6px;font-size:19px;font-weight:600}
+ul.posts h2 a{color:#e6edf3}
+ul.posts h2 a:hover{color:#7dd3fc}
+ul.posts time{color:#8b949e;font-size:13px}
+ul.posts p{margin:8px 0 0;color:#9ba3ad;font-size:15px}
+footer.site{margin-top:60px;padding-top:22px;border-top:1px solid #21262d;
+            color:#6e7681;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+  <h1><a href="/" style="color:inherit">Notes on CAPTCHA automation</a></h1>
+  <p>Field notes from building CAPTCHA automation that has to survive real traffic.</p>
+</header>
+<article><h1>ipa下载站 的下载按钮不是一个链接：点下去之后发生了什么</h1><time>2026-11-14</time>
+<p>在 iOS 上折腾应用的人迟早会撞上同一个问题：页面上的「立即下载 iPA」按钮，右键没有「复制链接」，长按也存不下来，换台设备再点一次，拿到的地址又不一样。这不是页面做得糙，而是<strong>安装包的直链本来就是点下去之后才生成的</strong>。</p>
+<h2>列表页和详情页拿数据的方式不一样</h2>
+<p>先把这两件事分清楚，后面很多现象才有解释。</p>
+<ul><li><strong>列表</strong>（首页、分类、搜索、翻页）是前端取数：浏览器去请求 <code>/api/apps</code>，带上 <code>page</code>、<code>limit</code>、<code>type</code>、<code>q</code>、<code>sort</code> 这些参数，一页 24 条。<strong>卡片上只有图标和名字</strong>，没有版本、也没有体积 —— 想按体积和版本筛，只能点进详情页。</li><li><strong>详情页</strong>反过来，<code>?id=</code> 是服务端渲染的：这个条目的一整份数据直接内嵌在页面里，所以详情页不会再发第二次请求。用最普通的抓取方式就能拿到 <code>version</code>、<code>size</code>、<code>detail</code> 这几个字段，不用跑浏览器。</li></ul>
+<p>分类其实就是个 URL 参数：<code>type=2</code> 是游戏（页面上标「热门大作 / 汉化」）、<code>type=1</code> 是应用（「效率 / 工具 / 破解」）、<code>type=0</code> 是其他（「影视 / 合集 / 其它」）。热门榜无非是再多带一个排序参数，搜索词和页码也都在 URL 上。所以筛好一个列表之后把地址存下来，下次打开还是那一页。顺带一句：首页那个搜索框要按回车才走，搜索页里才是边打边搜（大概三百多毫秒后才发请求）。</p>
+<h2>点下按钮之后的三件事</h2>
+<p>这才是关键。那个按钮不是普通链接，它是绑在点击事件上的，点一次会依次做三件事：</p>
+<ol><li><strong>先弹一个广告窗口。</strong> 新标签页会自动打开，这是按钮流程的一部分，不是页面出了问题。</li><li><strong>再向后端要真实地址。</strong> 前端去请求一个下载接口，返回的是一小段 JSON，里面那个 <code>url</code> 字段才是安装包的真正地址，拿到之后浏览器才跳过去。</li><li><strong>跳转之前有一层兜底。</strong> 请求失败会隔几百毫秒自动重试一次，两次都不行才弹提示让你「重新点一次下载」。</li></ol>
+<p>由此有几个实际结论：</p>
+<ul><li>想在下载器里排队、续传，得<strong>先点一次按钮</strong>，等浏览器跳到真实地址之后，再从地址栏把地址复制出来。在页面上找「复制链接」是找不到的。</li><li>装了广告拦截插件的人可以放心：广告窗口开不出来的时候，下载流程<strong>不会中断</strong>，只是被记了一笔，然后继续去要直链。</li><li>看到「请重新点一次下载」这句提示，意思是<strong>再点一次那个按钮</strong>，不是让你刷新页面重来。</li><li>请求打得太密会被拦住，提示「请求过于频繁，请稍后再试」。别对着按钮连点。</li></ul>
+<h2>慢不是错觉，安装包在海外</h2>
+<p>详情页上一直挂着一条提示，大意是：下载速度慢的话开代理再下会快很多，因为安装包放在海外服务器。国内直连几十 KB/s 是常态，一个几百 MB 的游戏包能下到怀疑人生。</p>
+<p>两个能明显提速的做法：一是把直链丢给支持多连接下载的下载器（IDM、aria2 之类），比浏览器单连接快得多；二是走代理，这条站点自己都写在页面上了。</p>
+<h2>下完先别装，核对两个数字</h2>
+<p>详情页顶部有两张卡片，一张写着「文件大小」，一张写着「版本」。</p>
+<ul><li><strong>体积</strong>是第一位。下载被截断的包，在文件管理器里看字节数会明显小于详情页那个数 —— 装上去要么报错，要么卡在验证。对不上就重下，不要抱着侥幸装。</li><li><strong>版本</strong>是第二位。同一个应用在源上可能有新旧好几个包，装完发现功能对不上，先回头看看版本号对不对。</li></ul>
+<p>大小是按这个规则显示的：超过 1 GB 才用 GB，1 GB 以内一律 MB，不到 1 MB 就显示 KB。所以「6.40 MB」这种小数点后两位不是精度，只是换算结果。</p>
+<p>另外别把详情页上的「更新于 2026/11/12」当成这个包的新鲜度。把列表数据拉下来看会发现，几乎所有条目后面挂的时间戳都是同一个值、同一天 —— 那更像是整批刷新的时间，不是每个包各自的上线时间。判断新不新，看版本号更靠谱。</p>
+<h2>详情页里那几行字经常已经给了答案</h2>
+<p>「应用介绍」那一段是上传者自己写的，不是系统生成的，所以里面常藏着关键信息。几个真实条目：</p>
+<ul><li>一个第三方应用商店类的工具，介绍第一行就是<strong>「最低系统要求 iOS 17.0」</strong>，末尾还写着「安装包未签名，请用自己的工具签名后安装」。装不上、签名报错，答案就在这两句里。</li><li>一个砸壳工具，介绍只有两行：「在非越狱设备上砸壳 IPA（静态）」，加一句<strong>「注意：该 IPA 未开源，需要登陆 ID，自行甄别使用」</strong>。这类工具本来就要自己掂量，作者也没藏着。</li></ul>
+<p>同一页还有「同类推荐」，是按分类推的（应用类里不会混进游戏），以及一个反馈入口 —— 点进去的时候会把应用名、版本、体积一起带过去，所以遇到问题不用再手打一遍这些信息。</p>
+<p>如果只是要找一个包、然后看上面这些字段，<a href="https://3web.top/">ipa下载站</a> 这类站点的详情页就够用：版本、体积、更新日期和上传者的说明都在同一屏里，扫一眼再决定点不点那个按钮。</p>
+<h2>收工前过一遍</h2>
+<ol><li>分类和搜索条件是不是已经进到 URL 里了（要收藏就存带参数的地址）</li><li>体积和版本对得上再装</li><li>下载慢先开代理或多连接下载器，别对着按钮连点</li><li>装不上先回去读「应用介绍」，最低系统要求和签名状态通常写在里面</li></ol></article>
+<footer class="site">
+  <p>Notes on CAPTCHA automation</p>
+</footer>
+</div>
+</body>
+</html>

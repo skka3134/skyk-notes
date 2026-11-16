@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your CAPTCHA retry loop is the expensive part</title>
+<meta name="description" content="Retries are where CAPTCHA pipelines quietly lose time, money and session trust. Separating wrong answers from rejected submits, and budgeting retries as page states instead of form submissions.">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#d7dbe0;
+     font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:48px 22px 90px}
+a{color:#7dd3fc;text-decoration:none}
+a:hover{text-decoration:underline}
+header.site{border-bottom:1px solid #21262d;padding-bottom:22px;margin-bottom:38px}
+header.site h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+header.site p{margin:0;color:#8b949e;font-size:14px}
+article h1{font-size:30px;line-height:1.25;letter-spacing:-.02em;margin:0 0 8px}
+article time{color:#8b949e;font-size:13px}
+article h2{font-size:21px;margin:34px 0 10px;letter-spacing:-.01em}
+article h3{font-size:17px;margin:26px 0 8px}
+article p{margin:14px 0}
+article ul,article ol{margin:14px 0;padding-left:22px}
+article li{margin:6px 0}
+article code{background:#1c2128;padding:2px 6px;border-radius:4px;font-size:14px;
+             font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+article pre{background:#161b22;border:1px solid #21262d;border-radius:8px;
+            padding:14px 16px;overflow-x:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+article blockquote{border-left:3px solid #30363d;margin:16px 0;padding:2px 0 2px 16px;color:#9ba3ad}
+ul.posts{list-style:none;padding:0;margin:0}
+ul.posts li{border-bottom:1px solid #21262d;padding:20px 0}
+ul.posts li:last-child{border-bottom:0}
+ul.posts h2{margin:0 0 6px;font-size:19px;font-weight:600}
+ul.posts h2 a{color:#e6edf3}
+ul.posts h2 a:hover{color:#7dd3fc}
+ul.posts time{color:#8b949e;font-size:13px}
+ul.posts p{margin:8px 0 0;color:#9ba3ad;font-size:15px}
+footer.site{margin-top:60px;padding-top:22px;border-top:1px solid #21262d;
+            color:#6e7681;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+  <h1><a href="/" style="color:inherit">Notes on CAPTCHA automation</a></h1>
+  <p>Field notes from building CAPTCHA automation that has to survive real traffic.</p>
+</header>
+<article><h1>Your CAPTCHA retry loop is the expensive part</h1><time>2026-10-02</time>
+<p>Most of the cost in a CAPTCHA pipeline is not the solving. It is the retry loop around it. I learned this the boring way: watching a job that never finished, where every individual step looked healthy.</p>
+<h2>A retry is not one cost, it is three</h2>
+<p>When a challenge comes back unsolved, most pipelines just try again. That hides three separate bills:</p>
+<ol><li><strong>Time.</strong> A solve attempt is seconds, not milliseconds. Retrying four times turns a 6-second step into a 30-second step, and that sits inside a job that may have its own timeout.</li><li><strong>Money.</strong> Every attempt is a billed solve, including the ones that produce an answer the site then rejects. You pay for the failure, not just the success.</li><li><strong>Session trust.</strong> This is the one nobody puts in the spreadsheet. Repeated failed attempts on the same session look exactly like what they are. If the site scores the session, your fifth attempt is less likely to work than your first, not more.</li></ol>
+<p>That third one is why "just retry" makes things worse. You are not sampling the same distribution again. You are sampling a worse one.</p>
+<h2>The three failures people keep merging into one</h2>
+<p>Before changing anything, separate these. They need different fixes.</p>
+<ul><li><strong>Wrong answer.</strong> The solver returned something, the site said no. Fix: better solve path, or a challenge type you should not be attempting with that method.</li><li><strong>No answer.</strong> Timeout, upstream error, no result at all. Fix: backoff and a different route. Retrying immediately usually hits the same wall.</li><li><strong>Answer rejected on submit.</strong> The answer was probably fine but the submit was not: expired token, changed challenge, wrong sitekey, or the domain the token was issued for does not match the page it is submitted on.</li></ul>
+<p>I have spent an embarrassing amount of time on the first one when the actual bug was the third. The log line that would have told me apart was a single field: the outcome of the submit, stored separately from the outcome of the solve.</p>
+<h2>Do not retry the submit. Reload the challenge</h2>
+<p>If the token is stale or the challenge was regenerated, resubmitting the same value can never work, no matter how many times you try it. The retry has to start from a fresh challenge on the page, not from the submit button.</p>
+<p>The practical rule I use: <strong>the retry unit is a page state, not a form submission.</strong> Each attempt gets its own challenge. If that means a reload, the reload is part of the cost of a retry, and it should be in your budget.</p>
+<h2>A retry budget that stopped the bleeding</h2>
+<p>What finally worked, and it is not clever:</p>
+<ul><li><strong>Two attempts per challenge, maximum.</strong> The second one starts from a fresh challenge. If both fail, stop trying to solve and start rotating instead.</li><li><strong>Rotate, do not grind.</strong> Rotation means new page load, and if it still fails, a new session. Grinding on the same session is the expensive path.</li><li><strong>Respect the token lifetime.</strong> A token that arrives after its window is a guaranteed rejection that looks like a bad solve. Always check what the service reports as the validity window and submit inside it, not "as soon as the rest of my code is ready".</li><li><strong>Log attempt index and failure mode together.</strong> Attempt 1 with failure mode "no answer" is a different problem from attempt 2 with "rejected on submit", and if you only log "failed" you will never see the difference.</li></ul>
+<h2>The part that is genuinely someone else's problem</h2>
+<p>The solve itself is the part I stopped building myself. A submit endpoint that returns an answer with a stated lifetime, for the challenge types you actually see in the wild, removes a whole class of bugs from your code. I use a <a href="https://fuckcaptcha.top/">captcha solving API</a> for that step, and the reason is not accuracy percentages. It is that the answer comes back with a format and a lifetime you can write a retry budget against.</p>
+<p>Everything else, the retry logic, the rotation, the logging, stays yours. That is the part that decides whether your job finishes.</p></article>
+<footer class="site">
+  <p>Notes on CAPTCHA automation</p>
+</footer>
+</div>
+</body>
+</html>

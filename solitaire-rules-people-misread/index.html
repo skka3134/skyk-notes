@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three solitaire rules people misread — playsolitaire prints the answers inside the game</title>
+<meta name="description" content="Three solitaire rules that stall most sessions: mixed-suit runs you cannot pick up, the empty-column stock lock, and draw-three Klondike.">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#d7dbe0;
+     font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:48px 22px 90px}
+a{color:#7dd3fc;text-decoration:none}
+a:hover{text-decoration:underline}
+header.site{border-bottom:1px solid #21262d;padding-bottom:22px;margin-bottom:38px}
+header.site h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+header.site p{margin:0;color:#8b949e;font-size:14px}
+article h1{font-size:30px;line-height:1.25;letter-spacing:-.02em;margin:0 0 8px}
+article time{color:#8b949e;font-size:13px}
+article h2{font-size:21px;margin:34px 0 10px;letter-spacing:-.01em}
+article h3{font-size:17px;margin:26px 0 8px}
+article p{margin:14px 0}
+article ul,article ol{margin:14px 0;padding-left:22px}
+article li{margin:6px 0}
+article code{background:#1c2128;padding:2px 6px;border-radius:4px;font-size:14px;
+             font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+article pre{background:#161b22;border:1px solid #21262d;border-radius:8px;
+            padding:14px 16px;overflow-x:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+article blockquote{border-left:3px solid #30363d;margin:16px 0;padding:2px 0 2px 16px;color:#9ba3ad}
+ul.posts{list-style:none;padding:0;margin:0}
+ul.posts li{border-bottom:1px solid #21262d;padding:20px 0}
+ul.posts li:last-child{border-bottom:0}
+ul.posts h2{margin:0 0 6px;font-size:19px;font-weight:600}
+ul.posts h2 a{color:#e6edf3}
+ul.posts h2 a:hover{color:#7dd3fc}
+ul.posts time{color:#8b949e;font-size:13px}
+ul.posts p{margin:8px 0 0;color:#9ba3ad;font-size:15px}
+footer.site{margin-top:60px;padding-top:22px;border-top:1px solid #21262d;
+            color:#6e7681;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+  <h1><a href="/" style="color:inherit">Notes on CAPTCHA automation</a></h1>
+  <p>Field notes from building CAPTCHA automation that has to survive real traffic.</p>
+</header>
+<article><h1>Three solitaire rules people misread — playsolitaire prints the answers inside the game</h1><time>2026-11-15</time>
+<p>Solitaire sites usually sell you the catalogue and let the game explain itself. That is a reasonable choice — Klondike is a few centuries old and nobody needs a hundredth rewrite of the rules — but it means the thing that actually stops a session is rarely in the blurb. On <a href="https://playsolitaire.top/">playsolitaire</a> each game page carries one line of description, the game itself, and three or four questions that people apparently keep asking. The questions are the interesting part: they sit exactly where players stall, and almost all of them are about bookkeeping rather than strategy.</p>
+<p>Below are the three rules I see misread most often, plus an ordering that gets you through a catalogue of 99 games without spending an evening on the wrong one.</p>
+<h2>Rule 1: stacking is not the same as picking up</h2>
+<p>Spider is where this one bites. The deal is two decks, 104 cards, into ten columns: the first four columns hold six cards each, the remaining six hold five, so 54 cards are on the table and only the top card of each column is face up. That leaves 50 cards in hand — exactly five rows of ten for the stock.</p>
+<p>The rule that gets misread is this: in the tableau you may build downward regardless of suit, so a column reading 9, 8, 7 across three different suits is perfectly legal. But a mixed column cannot be picked up and moved as a group. Only a same-suit run in descending order is movable.</p>
+<p>Three consequences worth internalising:</p>
+<ul><li>A messy column is fine to keep building on. It only becomes a problem the moment you want to relocate part of it.</li><li>If you have been treating mixed runs as movable, you have been playing a more generous game than the one in front of you, and it will feel arbitrary rather than hard.</li><li>Cleaning a column usually costs a move you did not plan to spend, so do it before a column becomes critical, not after.</li></ul>
+<h2>Rule 2: the stock will not deal while a column is empty</h2>
+<p>This is the most common "the game is broken" moment in Spider. You press the stock and nothing happens. Nothing is broken: you cannot deal a row while any tableau column is empty.</p>
+<p>The fix is not a specific move, it is any legal move that puts a card into the empty column. Because the tableau builds downward regardless of suit, an empty column can be filled by more or less anything that is currently loose — which is why this is a bookkeeping failure rather than a strategy failure. Fill every column, then deal.</p>
+<p>If you are three rows into the stock and going nowhere, check the tableau before blaming the deal.</p>
+<h2>Rule 3: draw-three Klondike is a different game, not a harder setting</h2>
+<p>The Klondike head states it directly: draw one is the forgiving version and the right place to start, draw three is noticeably harder. That understates it. The same page answers the winnability question with "roughly a third of draw-three deals are winnable with perfect play — plenty are dead from the start."</p>
+<p>So a losing streak on draw-three is not automatically feedback about your play. Some of those layouts had no line at all. If you are learning to read a tableau, draw one gives every layout a fair chance and makes your mistakes visible; move to draw three once your moves stop feeling like guesses, and treat the dead deals as dead deals rather than as personal failure.</p>
+<h2>Undo is a hedge, not a promise</h2>
+<p>One detail matters more than it looks: the Klondike head will not promise multi-step undo. Its own answer is "usually, yes — most builds offer at least one step back. It varies by game."</p>
+<p>Read that as a constraint on how you practise. If you are replaying a move to understand why it was wrong, one step is enough. If you need ten steps to hold a line together, you are effectively playing a different game from the one-step builds, and those builds will feel punishing in a way that teaches you nothing.</p>
+<h2>If you are choosing the next game, use the face-up rule</h2>
+<p>The variants head gives the cleanest difficulty heuristic in the whole catalogue: the easiest variants are the ones that deal every card face up — Yukon, Scorpion, and anything from FreeCell.</p>
+<p>Two of those three live under the "More" head, which is where the catalogue stops being Klondike under a different name. It holds 53 variants: Scorpion, Yukon, Forty Thieves, Beleaguered Castle and the rest. Coming from Klondike, Yukon and Scorpion are the pair worth learning first, precisely because every card is visible — you can see the whole problem before you touch anything, so a loss is about your reading rather than about hidden information.</p>
+<p>That same page adds a sentence worth repeating: some variants are unsolvable-deal games, and if a layout feels impossible it probably is. Start another rather than grinding it.</p>
+<h2>Where the counts are</h2>
+<p>The catalogue splits into heads that print a count and heads that just show tiles:</p>
+<p>| Group | Count | | --- | --- | | Klondike | 12 games | | Spider | 9 games | | TriPeaks | 9 games | | More | 53 games | | Collections | 13 in 1, 15 in 1, 8, and The Collection |</p>
+<p>The remaining tiles on the front page are FreeCell (5), Golf (5), Pyramid (1) and Crescent (1). Those add up: 12 + 9 + 9 + 53 + 5 + 5 + 1 + 1 + 4 = 99, which matches the "99 free solitaire games" line on the front page.</p>
+<p>Game pages also note that fullscreen is handled by a button inside the game rather than by the browser's own control, which is worth knowing before you conclude that a layout is being scaled badly.</p>
+<h2>A week of it, in order</h2>
+<ol><li>Klondike, draw one, three games, no undo. The goal is not winning; it is learning to see which face-down cards are cheapest to expose.</li><li>Spider, one suit, two games. Watch for exactly two things: mixed-suit columns you try to pick up, and the empty-column lock on the stock.</li><li>One all-face-up variant — Yukon or Scorpion. Play it slowly and notice how differently you read a fully visible board.</li><li>Only then draw three Klondike, and score yourself by how many moves you regret rather than by wins.</li></ol>
+<p>None of this is hidden knowledge. It is just that a one-line blurb cannot tell you that a mixed column is stuck or that an empty column freezes the stock, and those two sentences decide more games than any undo button. The rule text lives inside the game, and reading it once costs less than losing the same layout five times.</p></article>
+<footer class="site">
+  <p>Notes on CAPTCHA automation</p>
+</footer>
+</div>
+</body>
+</html>
