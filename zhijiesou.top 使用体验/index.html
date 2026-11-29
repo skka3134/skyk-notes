@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一个网盘资源聚合站的使用体验</title>
+<meta name="description" content="介绍直接搜网站的使用方法，涵盖搜索、筛选、获取链接及常见问题。">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#d7dbe0;
+     font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:48px 22px 90px}
+a{color:#7dd3fc;text-decoration:none}
+a:hover{text-decoration:underline}
+header.site{border-bottom:1px solid #21262d;padding-bottom:22px;margin-bottom:38px}
+header.site h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+header.site p{margin:0;color:#8b949e;font-size:14px}
+article h1{font-size:30px;line-height:1.25;letter-spacing:-.02em;margin:0 0 8px}
+article time{color:#8b949e;font-size:13px}
+article h2{font-size:21px;margin:34px 0 10px;letter-spacing:-.01em}
+article h3{font-size:17px;margin:26px 0 8px}
+article p{margin:14px 0}
+article ul,article ol{margin:14px 0;padding-left:22px}
+article li{margin:6px 0}
+article code{background:#1c2128;padding:2px 6px;border-radius:4px;font-size:14px;
+             font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+article pre{background:#161b22;border:1px solid #21262d;border-radius:8px;
+            padding:14px 16px;overflow-x:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+article blockquote{border-left:3px solid #30363d;margin:16px 0;padding:2px 0 2px 16px;color:#9ba3ad}
+ul.posts{list-style:none;padding:0;margin:0}
+ul.posts li{border-bottom:1px solid #21262d;padding:20px 0}
+ul.posts li:last-child{border-bottom:0}
+ul.posts h2{margin:0 0 6px;font-size:19px;font-weight:600}
+ul.posts h2 a{color:#e6edf3}
+ul.posts h2 a:hover{color:#7dd3fc}
+ul.posts time{color:#8b949e;font-size:13px}
+ul.posts p{margin:8px 0 0;color:#9ba3ad;font-size:15px}
+footer.site{margin-top:60px;padding-top:22px;border-top:1px solid #21262d;
+            color:#6e7681;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+  <h1><a href="/" style="color:inherit">Notes on CAPTCHA automation</a></h1>
+  <p>Field notes from building CAPTCHA automation that has to survive real traffic.</p>
+</header>
+<article><h1>一个网盘资源聚合站的使用体验</h1><time>2026-11-29</time>
+<p># 一个网盘资源聚合站的使用体验</p>
+<h2>背景</h2>
+<p>直接搜是一个专业的夸克网盘资源搜索引擎，更新于 2025 年 9 月。网站收集了电影、电视剧、高清纪录片、学习资料和电子书等海量资源，并实时更新，确保用户能一键获取有效、高速的夸克网盘分享链接。其收录的关键词包括电影下载、电视剧下载、免费资源、资源搜索、夸克网盘等。</p>
+<h2>如何使用</h2>
+<h3>打开页面</h3>
+<p>直接搜的首页是 JS 渲染的，搜索框通常位于顶部。输入关键词后，页面会聚合夸克、百度、阿里云盘等多个网盘源的结果。可以直接使用模糊关键词搜索，但为了获得更干净的结果，建议使用完整名称——比如搜剧集时带上「完整版」「合集」。</p>
+<h3>结果筛选</h3>
+<p>搜索结果会按网盘类型、分享时间等进行汇总对比。筛选功能帮助快速锁定你已开通网盘类型的资源。排序功能则可按发布时间、发帖量等维度调整。</p>
+<h3>获取链接</h3>
+<p>点击搜索结果中的「立即访问」按钮，会将资源转存至对应网盘账号并生成新分享。弹窗显示新链接的有效期（默认 5 分钟），必须及时保存到网盘。新链接生成后保留 5 分钟，重复打开不会延长有效期。</p>
+<h3>失效后如何处理</h3>
+<p>分享链接由网盘与分享者管理，文件删除或取消分享后可能失效。建议搜索同名资源，寻找其他可用链接。设置中还有「提交需求」入口，可通过提交信息来增加覆盖率。</p>
+<h2>常见问题</h2>
+<h3>没有搜到资源</h3>
+<p>可能资源尚未收录，或名称与关键词不同。尝试更简短的关键词搜索，或者通过顶部「提交需求」提供资源信息。</p>
+<h3>链接失效</h3>
+<p>可尝试搜索同名资源，查找其它可用链接。不同平台的链接管理规则不同，有的永久删除（如光鸭云盘和悟空网盘），有的移入回收站（如阿里云盘等）。</p>
+<h3>本站存储资源吗</h3>
+<p>网站服务器不保存资源文件。资源通过「立即访问」功能转存到网盘，访问与下载由网盘提供。有效期到后入口关闭，按网盘策略自动清理。</p>
+<h2>差异：聚合搜索 vs 外链平台</h2>
+<p>外链站列表往往分散、更新慢，还容易混入失效页。站内聚合搜索直接面向网盘分享索引，每次查询都是按关键词实时汇总，并回到本站继续筛选——对日常找资源来说更稳、也更可控。</p>
+<p><a href="https://zhijiesou.top/">百度网盘资源</a></p></article>
+<footer class="site">
+  <p>Notes on CAPTCHA automation</p>
+</footer>
+</div>
+</body>
+</html>
