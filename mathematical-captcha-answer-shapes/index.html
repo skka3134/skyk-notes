@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A mathematical captcha comes back as one string: the four answer shapes the API returns</title>
+<meta name="description" content="The recognition endpoint returns four answer shapes. A mathematical captcha is the simplest: one string you type straight into the form.">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#d7dbe0;
+     font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:48px 22px 90px}
+a{color:#7dd3fc;text-decoration:none}
+a:hover{text-decoration:underline}
+header.site{border-bottom:1px solid #21262d;padding-bottom:22px;margin-bottom:38px}
+header.site h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+header.site p{margin:0;color:#8b949e;font-size:14px}
+article h1{font-size:30px;line-height:1.25;letter-spacing:-.02em;margin:0 0 8px}
+article time{color:#8b949e;font-size:13px}
+article h2{font-size:21px;margin:34px 0 10px;letter-spacing:-.01em}
+article h3{font-size:17px;margin:26px 0 8px}
+article p{margin:14px 0}
+article ul,article ol{margin:14px 0;padding-left:22px}
+article li{margin:6px 0}
+article code{background:#1c2128;padding:2px 6px;border-radius:4px;font-size:14px;
+             font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+article pre{background:#161b22;border:1px solid #21262d;border-radius:8px;
+            padding:14px 16px;overflow-x:auto}
+article pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+article blockquote{border-left:3px solid #30363d;margin:16px 0;padding:2px 0 2px 16px;color:#9ba3ad}
+ul.posts{list-style:none;padding:0;margin:0}
+ul.posts li{border-bottom:1px solid #21262d;padding:20px 0}
+ul.posts li:last-child{border-bottom:0}
+ul.posts h2{margin:0 0 6px;font-size:19px;font-weight:600}
+ul.posts h2 a{color:#e6edf3}
+ul.posts h2 a:hover{color:#7dd3fc}
+ul.posts time{color:#8b949e;font-size:13px}
+ul.posts p{margin:8px 0 0;color:#9ba3ad;font-size:15px}
+footer.site{margin-top:60px;padding-top:22px;border-top:1px solid #21262d;
+            color:#6e7681;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+  <h1><a href="/" style="color:inherit">Notes on CAPTCHA automation</a></h1>
+  <p>Field notes from building CAPTCHA automation that has to survive real traffic.</p>
+</header>
+<article><h1>A mathematical captcha comes back as one string: the four answer shapes the API returns</h1><time>2026-11-29</time>
+<p>The recognition endpoint answers in one of four shapes, and the shape decides what your code does next. The <a href="https://fuckcaptcha.top/">mathematical captcha</a> is the easy case: the answer comes back as a string you can type straight into the form.</p>
+<h2>The four answer shapes</h2>
+<ul><li><strong>textcaptcha</strong> — <code>{"data":["H7K5"]}</code>: a string array. This endpoint also covers arithmetic questions. <code>3 + 7 = ?</code> comes back as <code>"7"</code>, word questions like <code>three + four</code> are converted to digits before adding, and Chinese numeral questions go through the same call. Send the question in <code>task</code> when you have it; accuracy improves.</li><li><strong>Tile selection</strong> (recaptcha, hcaptcha) — a boolean array in the same order as the images you sent. <code>{"data":[true,false,true,false,true,false,false,false,true]}</code> means click tiles 1, 3, 5 and 9.</li><li><strong>Drag</strong> (funcaptcha, geetest) — <code>{"data":{"x":72.5,"y":34.1}}</code>. Coordinates are percentages, not pixels: multiply by the image's real width and height.</li><li><strong>Turnstile</strong> — <code>{"data":true}</code>, an ack only; the client clicks the checkbox itself.</li></ul>
+<h2>One solve, start to finish</h2>
+<pre><code>BASE = &quot;https://fuckcaptcha.top&quot;
+
+curl -X POST $BASE/v1/recognition/textcaptcha \
+  -H &quot;Authorization: Basic $NSK_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;image_data&quot;:[&quot;&lt;base64&gt;&quot;]}&#x27;
+# → {&quot;data&quot;:&quot;nsj_f350ba75d856c66b0b924340&quot;}
+
+curl &quot;$BASE/v1/recognition/textcaptcha?id=nsj_f350ba75d856c66b0b924340&quot; \
+  -H &quot;Authorization: Basic $NSK_KEY&quot;
+# pending → {&quot;error&quot;:14,&quot;message&quot;:&quot;Incomplete job&quot;}
+# done    → {&quot;data&quot;:[&quot;7&quot;],&quot;metadata&quot;:{}}</code></pre>
+<h3>Three details that bite</h3>
+<ol><li><code>image_data</code> is an array, not a string. One image still goes in brackets.</li><li><code>{"error":14}</code> is the normal pending answer, not a failure. Poll again in 500 ms. Resubmitting instead of polling starts a second job, and every accepted job is charged.</li><li>Python's stdlib urllib is blocked by the CDN as a bot (403, error 1010) — the API page warns about it. Use requests, or give urllib a normal User-Agent.</li></ol>
+<h3>Cost, quota and the status call</h3>
+<p>A textcaptcha solve is 1 credit and polling is free; the recognition job id lives 3 minutes. Signing up includes 200 free solves. <code>GET /v1/status/</code> shows where you stand:</p>
+<pre><code>{&quot;plan&quot;:&quot;starter&quot;,&quot;status&quot;:&quot;Active&quot;,&quot;credit&quot;:914,&quot;quota&quot;:1000,
+ &quot;balance&quot;:0,&quot;duration&quot;:42689,&quot;lastreset&quot;:1789401600,&quot;concurrency&quot;:4}</code></pre>
+<p><code>duration</code> is seconds until the daily reset at midnight Beijing time — leftovers do not roll over. <code>credit</code> at 0 means the next submit answers <code>error 16</code>. Concurrency is 4 by default and the per-key ceiling is 20 requests per second; both over-limit cases return <code>error 11</code>, so a small worker pool beats firing everything at once.</p>
+<p>The legacy paths <code>/token/</code>, <code>/recognition/</code> and <code>/status/</code> (without <code>/v1</code>) work too, and the type may sit in the body instead of the path. Recognition only uses the image; the API never needs your cookies or session. If your own pages still serve arithmetic questions, the textcaptcha endpoint is the whole integration: fetch the picture, post it, type the string.</p></article>
+<footer class="site">
+  <p>Notes on CAPTCHA automation</p>
+</footer>
+</div>
+</body>
+</html>
